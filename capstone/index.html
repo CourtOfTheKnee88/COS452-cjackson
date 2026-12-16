@@ -19,6 +19,11 @@
   <body>
     <canvas id="gl-canvas"></canvas>
     <label><input type="checkbox" id="auto" checked /> Auto-spin</label>
+    <label
+      ><input type="checkbox" id="randomize" checked /> Randomize Cube</label
+    >
+    <label><input type="checkbox" id="solve" checked /> Solve Cube</label>
+
     <script>
       const canvas = document.getElementById("gl-canvas");
       const gl = canvas.getContext("webgl2");
@@ -235,7 +240,16 @@
       const keys = {};
       addEventListener("keydown", (e) => {
         if (
-          ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)
+          [
+            "ArrowLeft",
+            "ArrowRight",
+            "ArrowUp",
+            "ArrowDown",
+            "a",
+            "s",
+            "d",
+            "w",
+          ].includes(e.key)
         ) {
           e.preventDefault();
         }
@@ -244,6 +258,16 @@
       addEventListener("keyup", (e) => {
         keys[e.key] = false;
       });
+
+      // TODO LIST:
+      // 1. Handle mouse draggin inside and out of the cube
+      // 2. Separte the cube into 27 different cubes to make them look like a Rubik's cube and indivual pieces
+      // 3. Write code to hand which part of the cube is facing the user
+      // 4. Write code to randomize the cube (Mixing it up)
+      // 5. Write code make it so keys can be used to make moves (keys will be used in combinations and will be determined which keys later)
+
+      // Will need to write code to handle mouse dragging that is within the cube and outside of the cube.
+      // Current code just handles clicking and dragging anywhere on the canvas.
 
       let dragging = false,
         lastX = 0,
@@ -273,6 +297,22 @@
         });
       }
 
+      const randomizeCube = document.getElementById("randomize");
+      let mixCube = randomizeCube ? randomizeCube.checked : true;
+      if (randomizeCube) {
+        randomizeCube.addEventListener("change", () => {
+          mixCube = randomizeCube.checked;
+        });
+      }
+
+      const solveCube = document.getElementById("solve");
+      let solveIt = solveCube ? solveCube.checked : true;
+      if (solveCube) {
+        solveCube.addEventListener("change", () => {
+          solveIt = solveCube.checked;
+        });
+      }
+
       function frame(t) {
         const dt =
           frame.lastTime === undefined ? 0 : (t - frame.lastTime) / 1000;
@@ -282,6 +322,10 @@
         if (keys["ArrowRight"]) angleY += 1.5 * dt;
         if (keys["ArrowUp"]) angleX -= 1.5 * dt;
         if (keys["ArrowDown"]) angleX += 1.5 * dt;
+        if (keys["w"]) angleY -= 1.5 * dt;
+        if (keys["a"]) angleY += 1.5 * dt;
+        if (keys["s"]) angleX -= 1.5 * dt;
+        if (keys["d"]) angleX += 1.5 * dt;
 
         canvas.tabIndex = 0;
 
@@ -299,8 +343,15 @@
         const model = multiply(rotationY(angleY), rotationX(angleX));
         const aspect = canvas.width / canvas.height;
         const P = perspective((50 * Math.PI) / 180, aspect, 0.1, 100);
-        const Vm = translation(0, 0, -3);
+        const Vm = translation(0, 0, -5);
+        const Vm1 = translation(-1.05, 0, -5);
+        const Vm2 = translation(-1.05, -1.05, -5);
+        const Vm3 = translation(0, -1.05, -5);
+
         const mvp = multiply(multiply(P, Vm), model);
+        const mvp1 = multiply(multiply(P, Vm1), model);
+        const mvp2 = multiply(multiply(P, Vm2), model);
+        const mvp3 = multiply(multiply(P, Vm3), model);
 
         gl.useProgram(program);
         gl.uniformMatrix4fv(uMVP, false, mvp);
@@ -309,6 +360,18 @@
 
         gl.clearColor(0.1, 0.12, 0.16, 1.0);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.drawArrays(gl.TRIANGLES, 0, 36);
+
+        gl.uniformMatrix4fv(uMVP, false, mvp1);
+        gl.uniformMatrix4fv(uModel, false, model);
+        gl.drawArrays(gl.TRIANGLES, 0, 36);
+
+        gl.uniformMatrix4fv(uMVP, false, mvp2);
+        gl.uniformMatrix4fv(uModel, false, model);
+        gl.drawArrays(gl.TRIANGLES, 0, 36);
+
+        gl.uniformMatrix4fv(uMVP, false, mvp3);
+        gl.uniformMatrix4fv(uModel, false, model);
         gl.drawArrays(gl.TRIANGLES, 0, 36);
 
         requestAnimationFrame(frame);
