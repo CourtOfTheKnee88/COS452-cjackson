@@ -248,6 +248,18 @@
         );
       }
 
+      function makeButtons() {
+        return new Float32Array(
+          box([], 0, 0, 0, 0.15, 0.15, 0.06, [0.0, 0.0, 0.0]),
+        );
+      }
+
+      function makeEyes() {
+        return new Float32Array(
+          box([], 0, 0, 0, 0.15, 0.15, 0.06, [0.0, 0.0, 0.0]),
+        );
+      }
+
       const program = createProgram(gl, vertexSource, fragmentSource);
 
       const aPosition = gl.getAttribLocation(program, "a_position");
@@ -281,11 +293,17 @@
       const headMesh = createMesh(makeHead());
       const bodyMesh = createMesh(makeBody());
       const bottomMesh = createMesh(makeBottom());
+      const buttonMesh = createMesh(makeButtons());
+      const eyeMesh = createMesh(makeEyes());
 
       const scene = [
         { mesh: headMesh, local: translation(0, 1, 0) },
         { mesh: bodyMesh, local: translation(0, 0, 0) },
         { mesh: bottomMesh, local: translation(0, -1, 0) },
+        { mesh: buttonMesh, local: translation(0, 0.2, 0.53) },
+        { mesh: buttonMesh, local: translation(0, -0.2, 0.53) },
+        { mesh: eyeMesh, local: translation(-0.25, 1.1, 0.5) },
+        { mesh: eyeMesh, local: translation(0.25, 1.1, 0.5) },
       ];
 
       gl.enable(gl.DEPTH_TEST);
