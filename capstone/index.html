@@ -19,11 +19,6 @@
   <body>
     <canvas id="gl-canvas"></canvas>
     <label><input type="checkbox" id="auto" checked /> Auto-spin</label>
-    <label
-      ><input type="checkbox" id="randomize" checked /> Randomize Cube</label
-    >
-    <label><input type="checkbox" id="solve" checked /> Solve Cube</label>
-
     <script>
       const canvas = document.getElementById("gl-canvas");
       const gl = canvas.getContext("webgl2");
@@ -183,53 +178,115 @@
         return o;
       }
 
-      function makeCube() {
+      function box(out, cx, cy, cz, sx, sy, sz, colors) {
+        const hx = sx / 2,
+          hy = sy / 2,
+          hz = sz / 2;
         const p = [
-          [-0.5, -0.5, -0.5],
-          [0.5, -0.5, -0.5],
-          [0.5, 0.5, -0.5],
-          [-0.5, 0.5, -0.5],
-          [-0.5, -0.5, 0.5],
-          [0.5, -0.5, 0.5],
-          [0.5, 0.5, 0.5],
-          [-0.5, 0.5, 0.5],
+          [cx - hx, cy - hy, cz - hz],
+          [cx + hx, cy - hy, cz - hz],
+          [cx + hx, cy + hy, cz - hz],
+          [cx - hx, cy + hy, cz - hz],
+          [cx - hx, cy - hy, cz + hz],
+          [cx + hx, cy - hy, cz + hz],
+          [cx + hx, cy + hy, cz + hz],
+          [cx - hx, cy + hy, cz + hz],
         ];
         const faces = [
-          { idx: [4, 5, 6, 7], n: [0, 0, 1], c: [1.0, 1.0, 1.0] },
-          { idx: [1, 0, 3, 2], n: [0, 0, -1], c: [1.0, 0.84, 0.0] },
-          { idx: [5, 1, 2, 6], n: [1, 0, 0], c: [0.73, 0.0, 0.0] },
-          { idx: [0, 4, 7, 3], n: [-1, 0, 0], c: [1.0, 0.35, 0.0] },
-          { idx: [7, 6, 2, 3], n: [0, 1, 0], c: [0.0, 0.27, 0.68] },
-          { idx: [0, 1, 5, 4], n: [0, -1, 0], c: [0.0, 0.61, 0.28] },
+          { idx: [4, 5, 6, 7], n: [0, 0, 1] },
+          { idx: [1, 0, 3, 2], n: [0, 0, -1] },
+          { idx: [5, 1, 2, 6], n: [1, 0, 0] },
+          { idx: [0, 4, 7, 3], n: [-1, 0, 0] },
+          { idx: [7, 6, 2, 3], n: [0, 1, 0] },
+          { idx: [0, 1, 5, 4], n: [0, -1, 0] },
         ];
-        const out = [];
-        for (const f of faces) {
+        const perFace = Array.isArray(colors[0]);
+        faces.forEach((f, i) => {
+          const col = perFace ? colors[i] : colors;
           const [a, b, c, d] = f.idx;
-          for (const i of [a, b, c, a, c, d]) out.push(...p[i], ...f.n, ...f.c);
-        }
-        return new Float32Array(out);
+          for (const v of [a, b, c, a, c, d]) out.push(...p[v], ...f.n, ...col);
+        });
+        return out;
+      }
+
+      function makeHead() {
+        return new Float32Array(
+          box([], 0, 0, 0, 1, 1, 1, [
+            [1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
+          ]),
+        );
+      }
+
+      function makeBottom() {
+        return new Float32Array(
+          box([], 0, 0, 0, 1.2, 1.2, 1.2, [
+            [1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
+          ]),
+        );
+      }
+
+      function makeBody() {
+        return new Float32Array(
+          box([], 0, 0, 0, 1.1, 1.1, 1.1, [
+            [1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
+          ]),
+        );
       }
 
       const program = createProgram(gl, vertexSource, fragmentSource);
 
-      const data = makeCube();
-      const buffer = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-      const F = Float32Array.BYTES_PER_ELEMENT,
-        stride = 9 * F;
       const aPosition = gl.getAttribLocation(program, "a_position");
-      gl.enableVertexAttribArray(aPosition);
-      gl.vertexAttribPointer(aPosition, 3, gl.FLOAT, false, stride, 0);
       const aNormal = gl.getAttribLocation(program, "a_normal");
-      gl.enableVertexAttribArray(aNormal);
-      gl.vertexAttribPointer(aNormal, 3, gl.FLOAT, false, stride, 3 * F);
       const aColor = gl.getAttribLocation(program, "a_color");
-      gl.enableVertexAttribArray(aColor);
-      gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, stride, 6 * F);
       const uMVP = gl.getUniformLocation(program, "u_mvp");
       const uModel = gl.getUniformLocation(program, "u_model");
       const uLight = gl.getUniformLocation(program, "u_lightDir");
+
+      function createMesh(data) {
+        const vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+
+        const F = Float32Array.BYTES_PER_ELEMENT,
+          stride = 9 * F;
+        gl.enableVertexAttribArray(aPosition);
+        gl.vertexAttribPointer(aPosition, 3, gl.FLOAT, false, stride, 0);
+        gl.enableVertexAttribArray(aNormal);
+        gl.vertexAttribPointer(aNormal, 3, gl.FLOAT, false, stride, 3 * F);
+        gl.enableVertexAttribArray(aColor);
+        gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, stride, 6 * F);
+
+        gl.bindVertexArray(null);
+        return { vao, count: data.length / 9 };
+      }
+
+      const headMesh = createMesh(makeHead());
+      const bodyMesh = createMesh(makeBody());
+      const bottomMesh = createMesh(makeBottom());
+
+      const scene = [
+        { mesh: headMesh, local: translation(0, 1, 0) },
+        { mesh: bodyMesh, local: translation(0, 0, 0) },
+        { mesh: bottomMesh, local: translation(0, -1, 0) },
+      ];
 
       gl.enable(gl.DEPTH_TEST);
 
@@ -259,16 +316,6 @@
         keys[e.key] = false;
       });
 
-      // TODO LIST:
-      // 1. Handle mouse draggin inside and out of the cube
-      // 2. Separte the cube into 27 different cubes to make them look like a Rubik's cube and indivual pieces
-      // 3. Write code to hand which part of the cube is facing the user
-      // 4. Write code to randomize the cube (Mixing it up)
-      // 5. Write code make it so keys can be used to make moves (keys will be used in combinations and will be determined which keys later)
-
-      // Will need to write code to handle mouse dragging that is within the cube and outside of the cube.
-      // Current code just handles clicking and dragging anywhere on the canvas.
-
       let dragging = false,
         lastX = 0,
         lastY = 0;
@@ -297,20 +344,11 @@
         });
       }
 
-      const randomizeCube = document.getElementById("randomize");
-      let mixCube = randomizeCube ? randomizeCube.checked : true;
-      if (randomizeCube) {
-        randomizeCube.addEventListener("change", () => {
-          mixCube = randomizeCube.checked;
-        });
-      }
-
-      const solveCube = document.getElementById("solve");
-      let solveIt = solveCube ? solveCube.checked : true;
-      if (solveCube) {
-        solveCube.addEventListener("change", () => {
-          solveIt = solveCube.checked;
-        });
+      function drawMesh(mesh, model, viewProj) {
+        gl.uniformMatrix4fv(uMVP, false, multiply(viewProj, model));
+        gl.uniformMatrix4fv(uModel, false, model);
+        gl.bindVertexArray(mesh.vao);
+        gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
       }
 
       function frame(t) {
@@ -329,8 +367,6 @@
 
         canvas.tabIndex = 0;
 
-        if (autoBox.checked) angleY += 0.5 * dt;
-
         const dpr = window.devicePixelRatio || 1;
         const w = Math.round(canvas.clientWidth * dpr);
         const h = Math.round(canvas.clientHeight * dpr);
@@ -340,39 +376,23 @@
         }
         gl.viewport(0, 0, canvas.width, canvas.height);
 
-        const model = multiply(rotationY(angleY), rotationX(angleX));
         const aspect = canvas.width / canvas.height;
         const P = perspective((50 * Math.PI) / 180, aspect, 0.1, 100);
         const Vm = translation(0, 0, -5);
-        const Vm1 = translation(-1.05, 0, -5);
-        const Vm2 = translation(-1.05, -1.05, -5);
-        const Vm3 = translation(0, -1.05, -5);
+        const viewProj = multiply(P, Vm);
 
-        const mvp = multiply(multiply(P, Vm), model);
-        const mvp1 = multiply(multiply(P, Vm1), model);
-        const mvp2 = multiply(multiply(P, Vm2), model);
-        const mvp3 = multiply(multiply(P, Vm3), model);
+        const rotation = multiply(rotationY(angleY), rotationX(angleX));
 
         gl.useProgram(program);
-        gl.uniformMatrix4fv(uMVP, false, mvp);
-        gl.uniformMatrix4fv(uModel, false, model);
         gl.uniform3f(uLight, 0.5, 0.7, 1.0);
 
         gl.clearColor(0.1, 0.12, 0.16, 1.0);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        gl.drawArrays(gl.TRIANGLES, 0, 36);
 
-        gl.uniformMatrix4fv(uMVP, false, mvp1);
-        gl.uniformMatrix4fv(uModel, false, model);
-        gl.drawArrays(gl.TRIANGLES, 0, 36);
-
-        gl.uniformMatrix4fv(uMVP, false, mvp2);
-        gl.uniformMatrix4fv(uModel, false, model);
-        gl.drawArrays(gl.TRIANGLES, 0, 36);
-
-        gl.uniformMatrix4fv(uMVP, false, mvp3);
-        gl.uniformMatrix4fv(uModel, false, model);
-        gl.drawArrays(gl.TRIANGLES, 0, 36);
+        for (const piece of scene) {
+          const model = multiply(rotation, piece.local);
+          drawMesh(piece.mesh, model, viewProj);
+        }
 
         requestAnimationFrame(frame);
       }
