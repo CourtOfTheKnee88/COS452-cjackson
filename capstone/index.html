@@ -249,11 +249,11 @@
       }
 
       function makeHat() {
-        const HAT = [0.1, 0.1, 0.1];
+        const HAT = [0.08, 0.08, 0.1];
         const STRIPE = [1.0, 0.0, 0.0];
         const out = [];
-        box(out, 0, 0.05, 0, 1.2, 0.1, 1.2, HAT);
-        box(out, 0, 0.4, 0, 0.75, 0.6, 0.75, HAT);
+        box(out, 0, 0.04, 0, 1.2, 0.08, 1.2, HAT);
+        box(out, 0, 0.38, 0, 0.75, 0.6, 0.75, HAT);
         box(out, 0, 0.1, 0, 0.85, 0.2, 0.85, STRIPE);
         return new Float32Array(out);
       }
@@ -267,6 +267,46 @@
       function makeEyes() {
         return new Float32Array(
           box([], 0, 0, 0, 0.15, 0.15, 0.06, [0.0, 0.0, 0.0]),
+        );
+      }
+
+      function makeNose() {
+        const p = [
+          [-0.1, 0.1, -0.25],
+          [0.1, 0.1, -0.25],
+          [0.1, -0.1, -0.25],
+          [-0.1, -0.1, -0.25],
+          [0.0, 0.0, 0.25],
+        ];
+
+        const ny = 1 / Math.sqrt(5);
+        const nxz = 2 / Math.sqrt(5);
+
+        const faces = [
+          { idx: [3, 2, 4], n: [0, ny, nxz], c: [0.93, 0.57, 0.13] },
+          { idx: [1, 0, 4], n: [0, ny, -nxz], c: [0.93, 0.57, 0.13] },
+          { idx: [2, 1, 4], n: [nxz, ny, 0], c: [0.93, 0.57, 0.13] },
+          { idx: [0, 3, 4], n: [-nxz, ny, 0], c: [0.93, 0.57, 0.13] },
+          { idx: [0, 1, 2, 3], n: [0, -1, 0], c: [0.93, 0.57, 0.13] },
+        ];
+
+        const out = [];
+        for (const f of faces) {
+          const tris =
+            f.idx.length === 3
+              ? f.idx
+              : [f.idx[0], f.idx[1], f.idx[2], f.idx[0], f.idx[2], f.idx[3]];
+
+          for (const i of tris) {
+            out.push(...p[i], ...f.n, ...f.c);
+          }
+        }
+        return new Float32Array(out);
+      }
+
+      function makeHands() {
+        return new Float32Array(
+          box([], 0, 0, 0, 1, 0.15, 0.15, [0.25, 0.12, 0.1]),
         );
       }
 
@@ -306,6 +346,8 @@
       const hatMesh = createMesh(makeHat());
       const buttonMesh = createMesh(makeButtons());
       const eyeMesh = createMesh(makeEyes());
+      const noseMesh = createMesh(makeNose());
+      const handsMesh = createMesh(makeHands());
 
       const scene = [
         { mesh: headMesh, local: translation(0, 1, 0) },
@@ -316,6 +358,9 @@
         { mesh: buttonMesh, local: translation(0, -0.2, 0.53) },
         { mesh: eyeMesh, local: translation(-0.25, 1.1, 0.5) },
         { mesh: eyeMesh, local: translation(0.25, 1.1, 0.5) },
+        { mesh: noseMesh, local: translation(0, 0.95, 0.75) },
+        { mesh: handsMesh, local: translation(1, 0.25, 0) },
+        { mesh: handsMesh, local: translation(-1, 0.25, 0) },
       ];
 
       gl.enable(gl.DEPTH_TEST);
@@ -390,10 +435,10 @@
         if (keys["ArrowRight"]) angleY += 1.5 * dt;
         if (keys["ArrowUp"]) angleX -= 1.5 * dt;
         if (keys["ArrowDown"]) angleX += 1.5 * dt;
-        if (keys["w"]) angleY -= 1.5 * dt;
+        if (keys["w"]) angleX -= 1.5 * dt;
         if (keys["a"]) angleY += 1.5 * dt;
         if (keys["s"]) angleX -= 1.5 * dt;
-        if (keys["d"]) angleX += 1.5 * dt;
+        if (keys["d"]) angleY += 1.5 * dt;
 
         canvas.tabIndex = 0;
 
